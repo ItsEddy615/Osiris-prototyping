@@ -1,14 +1,103 @@
 \chapter{End-Effector}
 \label{ch:end_effector}
 % Owner: Mechanics
+
+This chapter reports the work done so far on the RIGEL~1.0 gripper. All values are preliminary: they come from calculations and estimates, not from tests.
+
 \section{Capture strategies review}
-\todo{write}
+\todo[inline]{write: no comparison of capture strategies has been documented yet}
 
 \section{Concept trade-off}
-\todo{write}
+
+\subsection{Petal geometry screening}
+Six closed petal profiles were compared with a \SI{50}{mm} cube inside. The indicator below is the largest height to which the lowest part of the cube can be lifted above the palm with the petals closed (smaller means less free play). It is purely geometric and does not predict capture success.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Profile & Free lift [mm] & Wall lean at hinge [deg] \\
+\midrule
+B\'ezier & 3.8 & 20.8 \\
+Catenary & 4.9 & 22.3 \\
+Superellipse & 5.8 & 0.5 \\
+Hemisphere & 10.4 & 0.0 \\
+Cone with rounded tip & 12.4 & 28.8 \\
+Sphere (screening model) & 43.1 & $-21.0$ \\
+\bottomrule
+\end{tabular}
+\caption{Geometry screening. Lean is measured from the vertical, positive inwards.}
+\label{tab:petal_screening}
+\end{table}
+
+The screening used a hinge radius of \SI{70}{mm}, which differs from the geometry used for the torque analysis (\cref{sec:ee_selected}). The comparison has to be repeated on the current geometry before it can support a choice. The spherical profile is the one currently used in the CAD and torque models.
+\todo[inline]{repeat the screening on the current geometry and confirm the profile}
+
+\subsection{Petal transmission}
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+Option & Outcome & Status \\
+\midrule
+Servo directly on the hinge & Initial concept, without a linkage. & Replaced \\
+Worm gear & Self-locking, but the six worm wheel assemblies intersect and the radial envelope is too large. & Rejected \\
+Timing belt (GT2) & Servos parallel to the hinges. Not self-locking. & Under study \\
+Bevel gears & Servos aligned with the gripper axis. Not yet sized. & Alternative \\
+\bottomrule
+\end{tabularx}
+\caption{Evolution of the petal transmission.}
+\end{table}
+
+\paragraph{Worm gear sizing (rejected).} Module \SI{1.5}{mm}, single start, 20-tooth equivalent wheel (ratio 20), lead angle \ang{3.28}, worm pitch diameter \SI{26.2}{mm}, centre distance \SI{28.1}{mm}. For a hinge torque of \SI{0.684}{N.m} the estimated motor torque is \SI{0.19}{N.m}, with efficiency 0.18 computed for a friction coefficient of 0.25 (optimistic if friction is higher). The Lewis face width is about \SI{9.5}{mm}, assuming \SI{10}{MPa} allowable stress for PLA and a form factor of 0.32.
+
+\paragraph{Belt drive (preliminary sizing).} GT2, \SI{2}{mm} pitch, 13 and 26 teeth (ratio 2), pitch diameters \SI{8.3}{mm} and \SI{16.6}{mm}, belt length \SI{150}{mm}, centre distance \SI{55.3}{mm}. For a hinge torque of \SI{0.342}{N.m} with safety factor 2 and efficiency 0.95, the belt effective tension is about \SI{83}{N} and the servo torque \SI{0.36}{N.m}. Printing both pulleys is being considered.
+\todo[inline]{check belt strength and width, printed tooth strength, 13-tooth pulley fit on the servo spline, shaft and bearing radial loads}
 
 \section{Selected concept}
-\todo{write}
+\label{sec:ee_selected}
+\begin{itemize}
+  \item Six independently actuated petals that close around the target and fully enclose it.
+  \item Target in the scaled model: \SI{250}{g} cube of side \SI{50}{mm}; larger and heavier objects should also be graspable.
+  \item Each petal is a sixth of a spherical shell; a soft lining is planned, material to be selected.
+  \item Actuator: Feetech STS3215 serial smart servo (datasheet, \SI{12}{V}: rated torque \SI{10}{kg.cm}, stall \SI{30}{kg.cm}).
+  \item Transmission: still open (belt drive under study).
+\end{itemize}
+Geometry used in the torque analysis (placeholders until the CAD is final): cavity radius \SI{50}{mm}, hinge \SI{27}{mm} from the gripper axis and \SI{60}{mm} below the sphere centre.
+
+\subsection{Hinge torque}
+A numerical model computes the static torque on each petal hinge for rigid vertex contacts and a given friction coefficient. \Cref{fig:hinge_torque} shows the gripper pointing down (tilt \ang{6}, $\mu = 0.5$): the largest hinge torque is \SI{0.342}{N.m}, or \SI{0.684}{N.m} with safety factor 2.
+
+This value is quasi-static: arm acceleration and petal weight are set to zero, and it depends on the preload cap $K = 3$, which is a placeholder. It is not a final design torque.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{gripper_hinge_torque_down.png}
+\caption{Numerical hinge torque model, gripper pointing down.}
+\label{fig:hinge_torque}
+\end{figure}
+
+\paragraph{Hand check.} For the frictionless, gripper-down case with two contacting petals, $m = \SI{0.25}{kg}$ and an assumed acceleration $a = \SI{36}{m/s^2}$ ($\omega = \SI{15}{rad/s}$ at $r = \SI{0.16}{m}$):
+\[
+T = \frac{m(g+a)}{2\cos\ang{45}}\, b = \SI{0.498}{N.m}, \qquad b = \SI{61.5}{mm},
+\]
+without safety factor, in agreement with the numerical model (\SI{0.4982}{N.m}). Cases with friction have not been verified by hand.
+
+\subsection{Open points}
+\begin{itemize}
+  \item Design torque not frozen. With acceleration, friction and a tipped cube the model reaches about \SI{31}{kg.cm}, depending on $K$. With the belt drive above, the servo rated torque is exceeded if the hinge torque including safety factor is above about \SI{19}{kg.cm}.
+  \item The assumed acceleration ($\omega$ and $r$) has to be confirmed.
+  \item Petal mass (\SI{15}{g}) is an estimate, to be replaced by CAD or weighing.
+  \item Without self-locking the servo must hold the load continuously.
+\end{itemize}
 
 \section{Capture interface and tolerances}
-\todo{write}
+The closed cavity is intended to enclose the target with limited free play. A split shell with a gear sector and the inner hinge lobe, printed separately and assembled, was defined as a CAD task for the worm gear concept; it has to be reconsidered for the new transmission.
+\todo[inline]{write: soft lining, cavity clearance, hinge tolerances, petal-to-petal interference}
+
+\subsection*{Next steps}
+\begin{enumerate}
+  \item Fix acceleration, petal mass and $K$, then freeze the design torque.
+  \item Verify the belt drive, or size the bevel gear alternative.
+  \item Confirm the petal profile and update the CAD.
+\end{enumerate}
